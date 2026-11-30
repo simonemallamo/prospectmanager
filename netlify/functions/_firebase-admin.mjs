@@ -30,7 +30,10 @@ export function isMetaIntegrationOwner(decodedToken) {
 // Campaigns imported in addition to META_CAMPAIGN_NAME_<KEY> (kept here,
 // like adAccountId, to stay under Netlify's function env limit). Matched
 // case-insensitively against the campaign, ad set or ad name of each lead.
-const EXTRA_CAMPAIGNS={SIMONE:['4 Settori - Modulo istantaneo - Centro Nord']};
+const EXTRA_CAMPAIGNS={
+  SIMONE:['4 Settori - Modulo istantaneo - Centro Nord'],
+  ALESSIA:['UGC esp']
+};
 export function getMetaIntegrationConfig(emailOrToken) {
   const email=emailOf(emailOrToken), key=META_OWNERS[email];
   if(!key)return null;
