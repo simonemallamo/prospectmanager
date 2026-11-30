@@ -23,7 +23,7 @@ async function processLead(leadId,pageId,signedOwnerEmail){
     console.warn('meta-webhook page token rejected for lead, retrying with user token',describeGraphError(error));
     lead=await graph(String(leadId),{token:page.userAccessToken,tokenKind:'user',params:{fields:LEAD_FIELDS}});
   }
-  const ownerConfig=getMetaIntegrationConfig(pageOwnerEmail),target=lower(ownerConfig?.campaignName);
+  const ownerConfig=getMetaIntegrationConfig(pageOwnerEmail),target=ownerConfig?.campaignNames||[];
   // The configured label may be the campaign, ad set or ad name. Simone's
   // value is the ad "UGC simone" inside campaign "UGC Ads"; names missing from
   // the Page-token response are resolved from the ad with the user token.

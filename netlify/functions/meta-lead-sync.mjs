@@ -1,6 +1,6 @@
 import { db, FieldValue, verifyBearer, getMetaIntegrationConfig, isMetaIntegrationOwner } from './_firebase-admin.mjs';
 import { graph, describeGraphError, graphErrorSummary, isTokenError } from './_meta-graph.mjs';
-import { LEAD_FIELDS, lower, saveLead, withAdNames, ensureFieldData, extractContact, notifyAssigned } from './_meta-leads.mjs';
+import { LEAD_FIELDS, lower, saveLead, withAdNames, ensureFieldData, extractContact, notifyAssigned, matchesTarget } from './_meta-leads.mjs';
 
 const ALLOWED_ORIGINS=new Set(['https://simonemallamo.github.io','https://pm.retiredyoung.it']);
 const cors=origin=>({
@@ -49,7 +49,7 @@ export default async function handler(request){
     // "(#100) Unsupported get request": a Page token cannot load a personal ad account.
     const userToken=page.userAccessToken||'';
     if(config.adAccountId&&!userToken)return reply({error:'Il collegamento Meta è precedente alla correzione e non contiene il token utente per l’account pubblicitario. Premi “Ricollega account Meta” e autorizza di nuovo.',needsReconnect:true},409);
-    const target=lower(config.campaignName),cutoff=Date.now()-30*24*60*60*1000,nameCache=new Map();
+    const target=config.campaignNames,cutoff=Date.now()-30*24*60*60*1000,nameCache=new Map();
     const fieldKeys=new Set(),formCache=new Map();
     const stats={imported:0,repaired:0,withoutContact:0,fieldSources:{},duplicates:0,filtered:0,scanned:0,formsScanned:0,outsideLookback:0,adsScanned:0,adsMatched:[],adLeadsScanned:0,lookbackDays:30};
     const errors=[];
@@ -93,7 +93,7 @@ export default async function handler(request){
           for(const ad of adsData.data||[]){
             stats.adsScanned++;
             const names={ad_name:ad.name||'',adset_id:ad.adset?.id||'',adset_name:ad.adset?.name||'',campaign_id:ad.campaign?.id||'',campaign_name:ad.campaign?.name||''};
-            if(![names.ad_name,names.adset_name,names.campaign_name].some(name=>lower(name)===target))continue;
+            if(!matchesTarget(names,target))continue;
             stats.adsMatched.push({id:ad.id,name:ad.name||'',status:ad.effective_status||''});
             nameCache.set(ad.id,names);
             try{await readLeads(ad.id,'ad',async lead=>{stats.adLeadsScanned++;await handleLead({...lead,ad_id:lead.ad_id||ad.id});});}

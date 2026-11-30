@@ -116,9 +116,11 @@ export async function withAdNames(lead, { userToken, cache = new Map() }) {
   return merged;
 }
 
+// target: one name or a list of names; empty means every lead matches.
 export function matchesTarget(lead, target) {
-  if (!target) return true;
-  return [lead.campaign_name, lead.adset_name, lead.ad_name].some(name => lower(name) === target);
+  const targets = (Array.isArray(target) ? target : [target]).map(lower).filter(Boolean);
+  if (!targets.length) return true;
+  return [lead.campaign_name, lead.adset_name, lead.ad_name].some(name => targets.includes(lower(name)));
 }
 
 // ── Automatic lead distribution ──

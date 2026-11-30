@@ -27,11 +27,18 @@ export function isMetaIntegrationEmail(decodedToken) {
 export function isMetaIntegrationOwner(decodedToken) {
   return decodedToken?.email_verified === true && isMetaIntegrationEmail(decodedToken);
 }
+// Campaigns imported in addition to META_CAMPAIGN_NAME_<KEY> (kept here,
+// like adAccountId, to stay under Netlify's function env limit). Matched
+// case-insensitively against the campaign, ad set or ad name of each lead.
+const EXTRA_CAMPAIGNS={SIMONE:['4 Settori - Modulo istantaneo - Centro Nord']};
 export function getMetaIntegrationConfig(emailOrToken) {
   const email=emailOf(emailOrToken), key=META_OWNERS[email];
   if(!key)return null;
   const suffix=key;
   const legacy=key==='ALESSIA';
+  const campaignName=process.env[`META_CAMPAIGN_NAME_${suffix}`] || (legacy ? (process.env.META_CAMPAIGN_NAME || 'ugc moduli') : '');
+  // Several names may be separated by "|". No name means every lead of the page.
+  const names=campaignName.split('|').map(name=>name.trim()).filter(Boolean);
   return {
     key, email,
     appId: process.env[`META_APP_ID_${suffix}`] || (legacy ? process.env.META_APP_ID : ''),
@@ -41,7 +48,8 @@ export function getMetaIntegrationConfig(emailOrToken) {
     // The ID is configuration, not a credential. Keep Simone's personal
     // account here to avoid exceeding Netlify's current function env limit.
     adAccountId: process.env[`META_AD_ACCOUNT_ID_${suffix}`] || (key==='SIMONE' ? '534355994099908' : ''),
-    campaignName: process.env[`META_CAMPAIGN_NAME_${suffix}`] || (legacy ? (process.env.META_CAMPAIGN_NAME || 'ugc moduli') : '')
+    campaignName,
+    campaignNames: names.length ? [...new Set([...names, ...(EXTRA_CAMPAIGNS[key]||[])])] : []
   };
 }
 export function getConfiguredMetaIntegrationConfigs() {
