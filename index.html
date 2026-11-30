@@ -3696,11 +3696,27 @@ window.syncMetaLeads=async()=>{
   if(!cUser)return;
   err.style.display='none';btn.disabled=true;btn.textContent='Recupero lead in corso…';
   try{
+    // The function works in short rounds (partial:true) to stay under Netlify's
+    // time limit; leads already saved are skipped, so each round gets further.
     const token=await cUser.getIdToken(true);
-    const response=await fetch('https://rymanager.netlify.app/.netlify/functions/meta-lead-sync',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'Impossibile recuperare i lead.');
-    status.textContent=`✅ Sincronizzazione completata · ${data.imported} importati · ${data.adsMatched??0} inserzioni corrispondenti (${data.adLeadsScanned??0} lead) · ${data.formsScanned??0} moduli (${data.scanned??0} lead) · ${data.duplicates??0} già presenti · ${data.filtered??0} fuori campagna · ${data.outsideLookback??0} oltre ${data.lookbackDays??30} giorni${data.repaired?` · ${data.repaired} completati con nome e telefono`:''}${data.withoutContact?` · ⚠️ ${data.withoutContact} senza dati di contatto (campi: ${(data.fieldKeys||[]).join(', ')||'nessuno'})`:''}`;
+    const data={};
+    // Only work done in a round adds up; every round rescans from the start, so
+    // the other counts are the last round's.
+    const sum=['imported','repaired','withoutContact'];let earlier=0;
+    for(let round=1;round<=12;round++){
+      if(round>1)btn.textContent=`Recupero lead in corso… (passaggio ${round})`;
+      const response=await fetch('https://rymanager.netlify.app/.netlify/functions/meta-lead-sync',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:'{}'});
+      const part=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(part.error||'Impossibile recuperare i lead.');
+      earlier=data.imported||0;
+      for(const key of sum)data[key]=(data[key]||0)+(part[key]||0);
+      // Scan counts and field keys describe the whole page: keep the last round's.
+      Object.assign(data,Object.fromEntries(Object.entries(part).filter(([key])=>!sum.includes(key))));
+      if(!part.partial)break;
+    }
+    // The last round sees the leads imported by earlier rounds as already present.
+    data.duplicates=Math.max(0,(data.duplicates||0)-earlier);
+    status.textContent=`✅ Sincronizzazione completata · ${data.imported} importati · ${data.adsMatched??0} inserzioni corrispondenti (${data.adLeadsScanned??0} lead) · ${data.formsScanned??0} moduli (${data.scanned??0} lead) · ${data.duplicates??0} già presenti · ${data.filtered??0} fuori campagna · ${data.outsideLookback??0} oltre ${data.lookbackDays??30} giorni${data.repaired?` · ${data.repaired} completati con nome e telefono`:''}${data.withoutContact?` · ⚠️ ${data.withoutContact} senza dati di contatto (campi: ${(data.fieldKeys||[]).join(', ')||'nessuno'})`:''}${data.partial?' · ⏳ non completata: premi di nuovo per continuare':''}`;
     status.style.color='var(--green)';
   }catch(error){err.textContent='Sincronizzazione non riuscita: '+(error.message||'riprova.');err.style.display='block';}
   finally{btn.disabled=false;btn.textContent='Recupera lead recenti →';}
