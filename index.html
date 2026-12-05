@@ -1814,7 +1814,12 @@ function loadProspects() {
   };
 }
 
+// A prospect shared with a member counts for that member (the latest share),
+// not for its owner: the work on it is theirs. Same rule as team-dashboard-stats.
+const creditedUid = p => (Array.isArray(p.sharedWith) && p.sharedWith.length) ? p.sharedWith[p.sharedWith.length-1] : p.uid;
+const creditedProspects = () => prospects.filter(p=>creditedUid(p)===cUser.uid);
 function renderStats() {
+  const prospects = creditedProspects();
   const wk = Date.now()-7*86400000;
   const nw = prospects.filter(p=>(p.createdAt?.toMillis()||0)>=wk).length;
   const pr = prospects.filter(p=>p.presentation).length;

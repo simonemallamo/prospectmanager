@@ -21,6 +21,10 @@ function metrics() {
 function createdMillis(p) {
   return p.createdAt?.toMillis?.() || (Number(p._insertedAt) || 0);
 }
+// The latest member a prospect was shared with gets the credit; otherwise its owner.
+function creditedUid(p) {
+  return Array.isArray(p.sharedWith) && p.sharedWith.length ? p.sharedWith[p.sharedWith.length - 1] : p.uid;
+}
 function addProspect(m, p, weekStart) {
   const created = createdMillis(p), followUps = Array.isArray(p.followUps) ? p.followUps : [];
   const done = followUps.filter(Boolean).length === 4;
@@ -58,10 +62,18 @@ export default async function handler(request) {
     }
     const byUid = Object.fromEntries(ids.map(id => [id, metrics()]));
     const weekStart = Date.now() - 7 * 86400000;
+    // A shared prospect counts for the member it was shared with, so read both
+    // the members' own prospects and those shared with them, once each.
+    const seen = new Set();
     for (const group of chunk(ids, 30)) {
-      const prospects = await db.collection('prospects').where('uid','in',group).get();
-      for (const doc of prospects.docs) {
-        const p = doc.data(), target = byUid[p.uid];
+      const snaps = await Promise.all([
+        db.collection('prospects').where('uid','in',group).get(),
+        db.collection('prospects').where('sharedWith','array-contains-any',group).get()
+      ]);
+      for (const doc of snaps.flatMap(snap => snap.docs)) {
+        if (seen.has(doc.id)) continue;
+        seen.add(doc.id);
+        const p = doc.data(), target = byUid[creditedUid(p)];
         if (target) addProspect(target, p, weekStart);
       }
     }
