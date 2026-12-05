@@ -76,6 +76,14 @@ async function findRecipient(raw){
   }
 }
 
+// Name and email of a member, for the owner of a prospect shared with them.
+async function describeUser(uid){
+  const data=(await db.collection('users').doc(uid).get()).data()||{};
+  const name=[data.name,data.surname].map(v=>String(v||'').trim()).filter(Boolean).join(' ');
+  const email=String(data.email||'').trim();
+  return{name,email,label:name&&email?`${name} (${email})`:(name||email||'un altro membro')};
+}
+
 export default async function handler(request){
   const origin=request.headers.get('origin')||'';
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders(origin)});
@@ -121,22 +129,36 @@ export default async function handler(request){
     }
     const prospectId=String(body?.prospectId||'').trim();
     if(!prospectId||prospectId.length>200)return json({error:'Prospect non valido.'},400,origin);
-    if(!['share','revoke'].includes(action))return json({error:'Azione di condivisione non valida.'},400,origin);
-    const recipient=await findRecipient(body?.recipient);
-    if(recipient.error)return json({error:recipient.error},404,origin);
-    if(recipient.uid===identity.uid)return json({error:'Non puoi condividere un prospect con il tuo stesso account.'},400,origin);
+    if(!['share','revoke','share-info'].includes(action))return json({error:'Azione di condivisione non valida.'},400,origin);
 
     const prospectRef=db.collection('prospects').doc(prospectId);
     const prospectSnap=await prospectRef.get();
     if(!prospectSnap.exists)return json({error:'Prospect non trovato.'},404,origin);
     const prospect=prospectSnap.data();
     if(prospect.uid!==identity.uid)return json({error:'Puoi condividere solo i prospect che appartengono al tuo account.'},403,origin);
-
     const sharedWith=Array.isArray(prospect.sharedWith)?[...prospect.sharedWith]:[];
+
+    // A prospect is shared with at most one member at a time.
+    if(action==='share-info'){
+      const current=sharedWith.length?await describeUser(sharedWith[sharedWith.length-1]):null;
+      return json({sharedWith:current},200,origin);
+    }
+    if(action==='revoke'&&!String(body?.recipient||'').trim()){
+      await prospectRef.update({sharedWith:[],lastCheckAt:FieldValue.serverTimestamp()});
+      return json({shared:false},200,origin);
+    }
+
+    const recipient=await findRecipient(body?.recipient);
+    if(recipient.error)return json({error:recipient.error},404,origin);
+    if(recipient.uid===identity.uid)return json({error:'Non puoi condividere un prospect con il tuo stesso account.'},400,origin);
     const aliases=new Set(recipient.aliasUids||[]);
     aliases.add(recipient.uid);
     const normalizedShared=sharedWith.filter(uid=>!aliases.has(uid));
     const shared=action==='share';
+    if(shared&&normalizedShared.length){
+      const current=await describeUser(normalizedShared[normalizedShared.length-1]);
+      return json({error:`Questo prospect è già condiviso con ${current.label}. Revoca prima la condivisione.`},409,origin);
+    }
     if(shared)normalizedShared.push(recipient.uid);
     const alreadyShared=sharedWith.some(uid=>aliases.has(uid));
     await prospectRef.update({sharedWith:normalizedShared,lastCheckAt:FieldValue.serverTimestamp()});

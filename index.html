@@ -1933,6 +1933,14 @@ async function setProspectSharing(pid,recipient,action){
 }
 window.shareProspect = async pid => {
   const p=prospects.find(x=>x.id===pid); if(!p || p.uid!==cUser.uid)return;
+  // One member at a time: the server refuses a second share as well.
+  if(Array.isArray(p.sharedWith)&&p.sharedWith.length){
+    try{
+      const {sharedWith:current}=await setProspectSharing(pid,'','share-info');
+      alert(`Questo prospect è già condiviso con ${current?.label||'un altro membro'}.\nPer condividerlo con un’altra persona, prima revoca la condivisione.`);
+    }catch(error){alert(error.message||'Impossibile leggere la condivisione.');}
+    return;
+  }
   const recipient=prompt('Inserisci l’email, l’ID JIFU o il codice ID Firebase della persona.');
   if(!recipient)return;
   if(!confirm('Confermi di condividere questo prospect? La condivisione resterà attiva finché non la revochi.'))return;
@@ -1943,10 +1951,13 @@ window.shareProspect = async pid => {
 };
 window.revokeProspectShare=async pid=>{
   const p=prospects.find(x=>x.id===pid); if(!p||p.uid!==cUser.uid)return;
-  const recipient=prompt('Inserisci l’email, l’ID JIFU o il codice ID Firebase della persona a cui revocare l’accesso.');
-  if(!recipient||!confirm('Confermi di revocare la condivisione di questo prospect?'))return;
-  try{await setProspectSharing(pid,recipient,'revoke');alert('Condivisione revocata.');}
-  catch(error){alert(error.message||'Impossibile revocare la condivisione.');}
+  try{
+    const {sharedWith:current}=await setProspectSharing(pid,'','share-info');
+    if(!current){alert('Questo prospect non è condiviso con nessuno.');return;}
+    if(!confirm(`Questo prospect è condiviso con ${current.label}.\n\nConfermi di revocare la condivisione?`))return;
+    await setProspectSharing(pid,'','revoke');
+    alert('Condivisione revocata.');
+  }catch(error){alert(error.message||'Impossibile revocare la condivisione.');}
 };
 window.editProspect = pid => {
   const p=prospects.find(x=>x.id===pid); if(!p) return;
