@@ -15,7 +15,7 @@ const chunk = (items, size) => Array.from({length: Math.ceil(items.length / size
 
 function metrics() {
   const stages = { new: 0, active: 0, done: 0, payment: 0 };
-  return { total: 0, new7: 0, presentations: 0, presentations7: 0, payment: 0, payment7: 0, fu4: 0,
+  return { total: 0, new7: 0, presentations: 0, presentations7: 0, payment: 0, payment7: 0, fu4: 0, iscritti: 0,
     stages, stageMetrics: Object.fromEntries(Object.keys(stages).map(key=>[key,{presentations:0,fu4:0}])) };
 }
 function createdMillis(p) {
@@ -33,6 +33,7 @@ function addProspect(m, p, weekStart) {
   if (p.presentation) { m.presentations++; if (created >= weekStart) m.presentations7++; }
   if (p.payment) { m.payment++; if (created >= weekStart) m.payment7++; }
   if (done) m.fu4++;
+  if (p.iscritto) m.iscritti++;
   const stage = p.payment ? 'payment' : done ? 'done' : (p.presentation || followUps.some(Boolean)) ? 'active' : 'new';
   m.stages[stage]++;
   if (p.presentation) m.stageMetrics[stage].presentations++;
@@ -82,6 +83,7 @@ export default async function handler(request) {
       totals.total += value.total; totals.new7 += value.new7;
       totals.presentations += value.presentations; totals.presentations7 += value.presentations7;
       totals.payment += value.payment; totals.payment7 += value.payment7; totals.fu4 += value.fu4;
+      totals.iscritti += value.iscritti;
       for (const key of Object.keys(totals.stages)) {
         totals.stages[key] += value.stages[key];
         totals.stageMetrics[key].presentations += value.stageMetrics[key].presentations;
