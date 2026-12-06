@@ -632,6 +632,12 @@ td{padding:13px 12px;}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important;}}
 @media(max-width:1120px){.stats{grid-template-columns:repeat(3,minmax(0,1fr));}.topbar{gap:8px}.t-tab{padding:0 10px}.user-nm{display:none}}
 @media(max-width:760px){.topbar{height:auto;min-height:66px;padding:9px 12px;gap:6px;overflow-x:auto;flex-wrap:wrap}.topbar-logo{margin-right:auto}.topbar-name{font-size:13px}.brand-lockup{gap:3px}.auth-brand{font-size:16px}.auth-brand .brand-mark{width:34px;height:34px}.topbar-logo .brand-mark{width:28px;height:28px}.topbar-right{margin-left:0;width:100%;justify-content:flex-end}.main{padding:22px 14px 34px}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.sc{min-height:102px;padding:14px}.sc-val{font-size:28px}.pipeline-grid{grid-template-columns:repeat(2,minmax(0,1fr));}.toolbar{padding:10px}.toolbar .search{flex:1;min-width:130px}.toolbar .f-btn{flex:1 1 auto}.btn-add{margin-left:0}.team-charts{grid-template-columns:1fr!important}#binary-view{grid-template-columns:1fr!important}.leg-visual{grid-template-columns:120px 1fr;gap:10px}.leg-donut{width:116px;height:116px}.leg-donut::after{width:72px;height:72px}.team-chart-body{flex-wrap:wrap}.team-donut{width:120px;height:120px;flex-basis:120px}.team-donut::after{width:68px;height:68px}#legs-columns{grid-template-columns:1fr!important}.modal{padding:22px}}
+/* Installed app on iPhone: the page runs under the status bar (viewport-fit=cover,
+   black-translucent), so keep the menu below it; and let the buttons row wrap
+   instead of spilling off the left edge, where it could not be reached. */
+.topbar{padding-top:max(9px,env(safe-area-inset-top));}
+@media(min-width:761px){.topbar{padding-top:env(safe-area-inset-top);height:calc(76px + env(safe-area-inset-top));}}
+@media(max-width:760px){.topbar-right{flex-wrap:wrap;row-gap:7px}.topbar .topbar-logo{flex:1 0 100%;max-width:none;justify-content:flex-start}}
 @media(max-width:420px){.pipeline-head{align-items:flex-start}.pipeline-head>div{align-items:flex-start;flex-direction:column;gap:3px}.pipeline-stage{padding:11px}.pipeline-stage-name{font-size:9px}.leg-visual{grid-template-columns:1fr;justify-items:center}.leg-legend{width:100%}.auth-top{align-items:flex-start}.topbar-name{max-width:152px;overflow:hidden;text-overflow:ellipsis}}
 
 /* Team analytics refinement */
