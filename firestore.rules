@@ -105,7 +105,7 @@ service cloud.firestore {
         (signedIn() && resource.data.sharedWith is list &&
          request.auth.uid in resource.data.sharedWith &&
          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-           'name', 'channel', 'phone', 'country', 'provincia', 'note',
+           'name', 'channel', 'phone', 'instagram', 'country', 'provincia', 'note',
            'contacted', 'conoscitiva', 'presentation', 'followUps',
            'payment', 'iscritto', 'nonInteressato', 'lastCheckAt'
          ]));

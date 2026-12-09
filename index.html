@@ -131,7 +131,7 @@ input,select,textarea{font-family:'Inter',system-ui,sans-serif;}
 .sc:hover{border-color:var(--border2);}
 .sc-lbl{font-size:10px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;}
 .sc-val{font-size:26px;font-weight:600;font-family:'JetBrains Mono','DM Mono',monospace;letter-spacing:-1px;}
-.wa-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}.wa-link:hover{color:#25D366;}.wa-ico{display:inline-flex;color:#25D366;}
+.wa-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}.wa-link:hover{color:#25D366;}.wa-ico{display:inline-flex;color:#25D366;}.ig-link{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:6px;}.ig-link:hover{color:#E1306C;}.ig-ico{display:inline-flex;color:#E1306C;}.ig-add{background:none;border:.5px dashed var(--border2);border-radius:6px;color:var(--text3,var(--text2));font-size:11px;padding:2px 8px;cursor:pointer;font-family:var(--font);}.ig-add:hover{color:var(--text);}.contact-col-sel{background:transparent;border:.5px solid var(--border2);border-radius:6px;color:inherit;font:inherit;font-size:inherit;padding:2px 4px;cursor:pointer;max-width:170px;}
 .sc-val.g{color:var(--green);} .sc-val.b{color:var(--blue);} .sc-val.a{color:var(--amber);} .sc-val.r{color:var(--red);} .sc-val.ac{color:var(--accent);}
 
 /* ── TOOLBAR ── */
@@ -929,7 +929,7 @@ td{padding:13px 12px;}
           <thead><tr>
             <th style="width:36px;padding:9px 8px;"><input type="checkbox" id="select-all" onchange="toggleSelectAll(this)" style="cursor:pointer;width:15px;height:15px;accent-color:var(--accent);"></th>
             <th class="th-sort active" id="th-name" onclick="sortBy('name')">Nome <span class="sort-arrow">↕</span></th>
-            <th>Telefono</th>
+            <th><select id="contact-col" class="contact-col-sel" onchange="setContactCol(this.value)" title="Scegli come contattare i prospect"><option value="wa">Telefono / WhatsApp</option><option value="ig">Instagram (DM)</option></select></th>
             <th class="th-sort" id="th-prov" onclick="sortBy('prov')">Paese <span class="sort-arrow">↕</span></th>
             <th class="th-sort" id="th-days" onclick="sortBy('days')">Giorni <span class="sort-arrow">↕</span></th>
             <th class="th-sort" id="th-contacted" onclick="sortBy('contacted')">Contattato <span class="sort-arrow">↕</span></th>
@@ -1094,6 +1094,7 @@ td{padding:13px 12px;}
       </select>
     </div>
     <div class="fg"><label>Telefono</label><input type="text" id="p-phone" placeholder="Es. +39 333 123 4567"></div>
+    <div class="fg"><label>Instagram</label><input type="text" id="p-instagram" placeholder="Es. @nomeutente o link al profilo" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     <div class="fg"><label>Note</label><input type="text" id="p-note" placeholder="Es. Interessato al business..."></div>
     <div class="fg" id="p-meta-box" style="display:none;"></div>
     <div class="modal-actions">
@@ -1858,7 +1859,7 @@ window.renderTable = () => {
   const q = (id('p-search')?.value||'').toLowerCase();
   const provF = (id('prov-filter')?.value||'');
   let rows = prospects.filter(p=>{
-    const m=(p.name||'').toLowerCase().includes(q)||(p.note||'').toLowerCase().includes(q)||(p.channel||'').toLowerCase().includes(q);
+    const m=(p.name||'').toLowerCase().includes(q)||(p.instagram||'').includes(q.replace(/^@/,''))&&!!p.instagram||(p.note||'').toLowerCase().includes(q)||(p.channel||'').toLowerCase().includes(q);
     const st=status(p);
     const pv=!provF||(p.provincia||'')=== provF;
     return m&&(pFilter==='tutti'||st===pFilter)&&pv;
@@ -1898,7 +1899,7 @@ window.renderTable = () => {
     return `<tr data-id="${p.id}"${p.nonInteressato?' class="row-not-interested" style="opacity:.5;"':''}>
       <td style="padding:9px 8px;"><input type="checkbox" class="row-check" value="${p.id}" onchange="updateBulkBar()" style="cursor:pointer;width:15px;height:15px;accent-color:var(--accent);"></td>
       <td><div class="nm">${x(p.name)}</div>${p.channel||p.note?`<div class="note">${x(p.channel||'')}${p.channel&&p.note?' · ':''}${x(p.note||'')}</div>`:''}${metaLeadSummary(p)?`<div class="note" style="color:var(--accent);">${x(metaLeadSummary(p))}</div>`:''}</td>
-      <td style="white-space:nowrap;font-size:12px;color:var(--text2);">${p.phone?(waLink(p)?`<a class="wa-link" href="${waLink(p)}" target="_blank" rel="noopener" title="Apri chat WhatsApp">${x(p.phone)}<span class="wa-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3Z"/></svg></span></a>`:x(p.phone)):'—'}</td>
+      <td style="white-space:nowrap;font-size:12px;color:var(--text2);">${contactCell(p)}</td>
       <td style="white-space:nowrap;">${x(p.country||p.provincia||'—')}</td>
       <td><span class="dbadge ${dc}">${d}g</span></td>
       <td><button class="chk${contacted?' on':''}" onclick="tField('${p.id}','contacted',${!contacted})" title="Segna come contattato">${contacted?'✓':''}</button></td>
@@ -1975,7 +1976,7 @@ window.editProspect = pid => {
   const p=prospects.find(x=>x.id===pid); if(!p) return;
   editingPid=pid;
   id('p-modal-title').textContent='Modifica prospect';
-  id('p-name').value=p.name||''; id('p-channel').value=p.channel||''; id('p-phone').value=p.phone||'';
+  id('p-name').value=p.name||''; id('p-channel').value=p.channel||''; id('p-phone').value=p.phone||''; id('p-instagram').value=p.instagram||(igHandle(p)?'@'+igHandle(p):'');
   if(typeof COUNTRY_LIST !== 'undefined') populateCountries('p-country');
   id('p-country').value=p.country||'';
   if(p.country && typeof updateRegions !== 'undefined') { updateRegions('p-country','p-provincia'); setTimeout(()=>{ id('p-provincia').value=p.provincia||''; }, 50); } else { id('p-provincia').value=p.provincia||''; }
@@ -2014,6 +2015,39 @@ function waLink(p){
   }
   return /^\d{8,15}$/.test(digits)?`https://wa.me/${digits}`:'';
 }
+// Contact column: WhatsApp (phone) or Instagram DM, chosen per device.
+// In Latin America WhatsApp accounts get suspended after many first
+// contacts, so members can switch the column to Instagram direct messages.
+let contactCol = 'wa';
+try { if (localStorage.getItem('pm_contact_col')==='ig') contactCol='ig'; } catch(e) {}
+{ const sel=document.getElementById('contact-col'); if(sel) sel.value=contactCol; }
+window.setContactCol = v => {
+  contactCol = v==='ig' ? 'ig' : 'wa';
+  try { localStorage.setItem('pm_contact_col', contactCol); } catch(e) {}
+  renderTable();
+};
+// Instagram username from the prospect's field, or from a Meta form answer
+// whose question mentions Instagram. Accepts "@name", "name" or a profile URL.
+function igHandle(p){
+  let raw=String(p?.instagram||'').trim();
+  if(!raw){
+    const a=(Array.isArray(p?.metaAnswers)?p.metaAnswers:[]).find(a=>/instagram|\big\b/i.test(String(a.question||a.key||''))&&String(a.answer||'').trim());
+    raw=a?String(a.answer).trim():'';
+  }
+  if(!raw)return '';
+  const m=raw.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+  let h=(m?m[1]:raw).replace(/^@+/,'').replace(/[\/?#].*$/,'').trim();
+  return /^[A-Za-z0-9._]{1,30}$/.test(h)?h.toLowerCase():'';
+}
+const IG_SVG='<svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.8.9 1.4.2.4.4 1 .4 2.2.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.8.7-1.4.9-.4.2-1 .4-2.2.4-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.8-.9-1.4-.2-.4-.4-1-.4-2.2C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.8-.7 1.4-.9.4-.2 1-.4 2.2-.4C8.4 2.2 8.8 2.2 12 2.2Zm0 4.9a4.9 4.9 0 1 0 0 9.8 4.9 4.9 0 0 0 0-9.8Zm0 8.1a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4Zm5.1-9.4a1.1 1.1 0 1 0 0 2.3 1.1 1.1 0 0 0 0-2.3Z"/></svg>';
+function contactCell(p){
+  if(contactCol==='ig'){
+    const h=igHandle(p);
+    if(h)return `<a class="ig-link" href="https://ig.me/m/${h}" target="_blank" rel="noopener" title="Apri DM Instagram">@${x(h)}<span class="ig-ico" aria-hidden="true">${IG_SVG}</span></a>`;
+    return canEditProspect(p)?`<button class="ig-add" onclick="editProspect('${p.id}');setTimeout(()=>id('p-instagram').focus(),80)" title="Aggiungi profilo Instagram">+ Instagram</button>`:'—';
+  }
+  return p.phone?(waLink(p)?`<a class="wa-link" href="${waLink(p)}" target="_blank" rel="noopener" title="Apri chat WhatsApp">${x(p.phone)}<span class="wa-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2l-.5-.3Z"/></svg></span></a>`:x(p.phone)):'—';
+}
 function metaLeadSummary(p) {
   const answers=Array.isArray(p.metaAnswers)?p.metaAnswers:[];
   const short=answers.map(a=>String(a.answer||'').trim()).filter(v=>v&&!/^(s[iì]|no|yes)$/i.test(v)).slice(0,2).map(v=>v.length>28?v.slice(0,27)+'…':v);
@@ -2047,7 +2081,7 @@ window.updateRegions = function(countrySelId, regionSelId) {
 window.openProspectModal = () => {
   editingPid=null;
   id('p-modal-title').textContent='Nuovo prospect';
-  ['p-name','p-channel','p-phone','p-note'].forEach(k=>id(k).value='');
+  ['p-name','p-channel','p-phone','p-instagram','p-note'].forEach(k=>id(k).value='');
   renderMetaLeadDetails(null);
   id('p-country').value='';
   id('p-provincia').value=''; id('p-provincia').disabled=true;
@@ -2238,13 +2272,19 @@ window.saveProspect = async () => {
   const name=id('p-name').value.trim();
   if(!name){id('p-name').style.borderColor='var(--red)';return;}
   const data={name,channel:id('p-channel').value.trim(),phone:id('p-phone').value.trim(),country:id('p-country').value,provincia:id('p-provincia').value,note:id('p-note').value.trim(),uid:cUser.uid,userName:cData?.name||cUser.email};
+  const igRaw=id('p-instagram').value.trim();
+  const igNorm=igRaw?igHandle({instagram:igRaw}):'';
+  if(igRaw&&!igNorm){id('p-instagram').style.borderColor='var(--red)';alert('Nome utente Instagram non valido. Scrivi solo il nome (es. @nomeutente) o il link al profilo.');return;}
+  id('p-instagram').style.borderColor='';
   if(editingPid) {
     const p=prospects.find(x=>x.id===editingPid); if(!canEditProspect(p))return;
+    // Only write the field when it changes, so older rules stay satisfied.
+    if(igNorm!==(p.instagram||''))data.instagram=igNorm;
     // A shared prospect keeps its owner: the member only updates the details.
     if(p.uid!==cUser.uid){ delete data.uid; delete data.userName; }
     try { await updateDoc(doc(db,'prospects',editingPid),data); } catch(e) { saveFailed(e); return; }
   }
-  else await addDoc(collection(db,'prospects'),{...data,contacted:false,conoscitiva:false,nonInteressato:false,presentation:false,followUps:[false,false,false,false],payment:false,createdAt:serverTimestamp(),lastCheckAt:null,_insertedAt:Date.now()});
+  else await addDoc(collection(db,'prospects'),{...data,...(igNorm?{instagram:igNorm}:{}),contacted:false,conoscitiva:false,nonInteressato:false,presentation:false,followUps:[false,false,false,false],payment:false,createdAt:serverTimestamp(),lastCheckAt:null,_insertedAt:Date.now()});
   closeProspectModal();
 };
 
@@ -4163,6 +4203,11 @@ const I18N_ES = {
   'Provincia':'Provincia',
   'Provincia / Regione':'Provincia / Región',
   'Telefono':'Teléfono',
+  'Scegli come contattare i prospect':'Elige cómo contactar a los prospectos',
+  'Es. @nomeutente o link al profilo':'Ej. @usuario o enlace al perfil',
+  'Apri DM Instagram':'Abrir DM de Instagram',
+  'Aggiungi profilo Instagram':'Añadir perfil de Instagram',
+  'Nome utente Instagram non valido. Scrivi solo il nome (es. @nomeutente) o il link al profilo.':'Usuario de Instagram no válido. Escribe solo el nombre (ej. @usuario) o el enlace al perfil.',
   'Note':'Notas',
   'Importa CSV':'Importar CSV',
   '📥 Importa lead da Facebook Ads':'📥 Importar leads de Facebook Ads',
